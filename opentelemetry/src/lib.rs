@@ -294,9 +294,28 @@ pub mod time {
     }
 
     #[doc(hidden)]
-    #[cfg(all(target_arch = "wasm32", not(target_os = "wasi")))]
+    #[cfg(all(
+        target_arch = "wasm32",
+        not(target_os = "emscripten"),
+        not(target_os = "wasi")
+    ))]
     pub fn now() -> SystemTime {
         SystemTime::UNIX_EPOCH + std::time::Duration::from_millis(js_sys::Date::now() as u64)
+    }
+
+    #[doc(hidden)]
+    #[cfg(all(
+        target_arch = "wasm32",
+        target_os = "emscripten",
+        not(target_os = "wasi")
+    ))]
+    pub fn now() -> SystemTime {
+        extern "C" {
+            fn emscripten_get_now() -> f64;
+        };
+
+        SystemTime::UNIX_EPOCH
+            + std::time::Duration::from_millis(unsafe { emscripten_get_now() as u64 })
     }
 }
 
